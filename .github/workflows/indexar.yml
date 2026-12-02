@@ -10,11 +10,11 @@ on:
         required: false
         default: ""
       anio:
-        description: "Año (vacío = todos)"
+        description: "Año a rastrear, ej. 2025 (vacío = todos los años)"
         required: false
         default: ""
       barrido:
-        description: "¿Hacer además barrido de PDF del año actual? (si/no)"
+        description: "¿Barrido de PDF no indexados del año indicado (o del actual si va vacío)? (si/no)"
         required: false
         default: "no"
 
@@ -44,20 +44,23 @@ jobs:
           [ -n "${{ inputs.anio }}" ] && ARGS="$ARGS --anio ${{ inputs.anio }}"
           python indexar_lex.py $ARGS
 
-      - name: Barrido de PDF del año en curso (opcional)
+      - name: Barrido de PDF del año indicado (opcional)
         if: ${{ inputs.barrido == 'si' }}
-        run: python indexar_lex.py --modo barrido --anio $(date +%Y) --desde 1 --hasta 9999 --pausa 0.5 --leer-pdf
+        run: |
+          ANIO="${{ inputs.anio }}"
+          [ -z "$ANIO" ] && ANIO=$(date +%Y)
+          python indexar_lex.py --modo barrido --anio $ANIO --desde 1 --hasta 9999 --pausa 0.5 --leer-pdf
 
       - name: Guardar resultados en el repositorio
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add datos/lex.csv salida/LEX_USACH.xlsx
+          git add datos/lex.csv salida/
           git diff --cached --quiet || git commit -m "Actualiza índice LEX ($(date +%d-%m-%Y))"
           git push
 
       - uses: actions/upload-artifact@v4
         with:
           name: LEX_USACH
-          path: salida/LEX_USACH.xlsx
+          path: salida/LEX_USACH*.xlsx
           retention-days: 30
