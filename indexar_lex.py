@@ -83,6 +83,15 @@ FILA = re.compile(
 DOC = re.compile(r"^(.*?)\s+NRO:\s*(\d+)\s+DEL\s+(\d{4}-\d{2}-\d{2})", re.S)
 
 
+def normalizar_pdf(pdf):
+    """Corrige enlaces anómalos de la ficha: URL externa incrustada o aviso de copia en Archivo Central."""
+    if "Solicitar copia" in pdf:
+        return "", "Sin PDF: solicitar copia a Archivo Central"
+    if "/lex/http" in pdf:
+        return pdf.split("/lex/", 1)[1], "Enlazado en ficha (sitio externo)"
+    return pdf, ""
+
+
 def modo_indice(base, args):
     nuevos = 0
     pagina = 1
@@ -103,26 +112,30 @@ def modo_indice(base, args):
             tipo = TIPOS.get(tipo_txt.strip().upper(), tipo_txt.strip()[:3].upper())
             clave = f"{tipo}-{num}-{fecha[:4]}"
             ficha = BASE.rsplit("/", 1)[0] + "/" + html.unescape(href)
-            if clave in base and base[clave]["origen"] == "indice":
+            prev = base.get(clave)
+            if prev and prev["origen"] == "indice" and (
+                    args.sin_detalle or prev["enlace_pdf"] or prev["estado_pdf"].startswith("Sin PDF")):
                 continue
-            pdf = ""
+            pdf, nota = "", ""
             if not args.sin_detalle:
                 d = get(ficha, args.pausa)
                 if d is not None:
                     enl = re.findall(r'href="\.\./files/([^"]+\.pdf)"', d.text, re.I)
                     pdf = FILES.rsplit("lex/", 1)[0] + enl[0] if enl else ""
+                    pdf, nota = normalizar_pdf(pdf)
             base[clave] = {
                 "clave": clave, "tipo": tipo, "numero": num, "fecha": fecha,
                 "anio": fecha[:4], "resumen": limpiar(resumen), "enlace_pdf": pdf,
                 "enlace_ficha": ficha, "origen": "indice",
-                "estado_pdf": "Enlazado en ficha" if pdf else "Sin PDF en ficha",
+                "estado_pdf": ("Pendiente (ficha no revisada)" if args.sin_detalle
+                               else nota or ("Enlazado en ficha" if pdf else "Sin PDF en ficha")),
                 "registrado": dt.date.today().isoformat()}
             nuevos += 1
         print(f"Página {pagina}: {len(filas)} fichas (nuevas acumuladas: {nuevos})")
         if args.max_paginas and pagina >= args.max_paginas:
             break
         pagina += 1
-        if nuevos and nuevos % 100 == 0:
+        if nuevos and pagina % 5 == 0:
             guardar(base)
     return nuevos
 
