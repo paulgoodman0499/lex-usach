@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal LEX USACH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an institutional reference tool, calm and exact
+   IDEA the bound index of an official gazette: every act by year, number and date, ready to cite
+   PICTURE a full-width strip of the archive by year, each bar a year you can open
+   COLOUR white ground, ink, deep teal field, one orange accent for what you picked
+   TYPE Source Serif 4 for titles and numbers, Public Sans for text
+   LAYOUT teal band with title and search; the year strip under it; filters then results in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1415);--ink:light-dark(#14181a,#e8ecec);--mut:light-dark(#4f5a5d,#a7b3b5);--line:light-dark(#dfe5e6,#273133);--soft:light-dark(#f2f6f6,#172022);--teal:light-dark(#0b5c63,#0e3d42);--teal2:light-dark(#0f7a83,#5cc4cc);--acc:light-dark(#d8650a,#ff9a3d);--acc-ink:light-dark(#ffffff,#1a0e02);--bar:light-dark(#9fc8cc,#2f5b60)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--teal2)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.top{background:var(--teal);color:#fff}
+.top h1{font:600 clamp(32px,4.6vw,50px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.top p{margin:0 0 22px;max-width:64ch;color:#d5ecee}
+.top a{color:#fff}
+.sbox{display:flex;gap:10px;flex-wrap:wrap}
+.sbox input{flex:1 1 320px;font:17px "Public Sans",sans-serif;padding:14px 16px;border-radius:10px;border:2px solid transparent;background:#fff;color:#14181a;min-height:54px}
+.sbox input:focus{outline:3px solid var(--acc);outline-offset:2px}
+.hint{font-size:14px;color:#cfe6e8;margin-top:10px}
+.strip{background:var(--soft);border-bottom:1px solid var(--line)}
+.striphead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.striphead h2{font:600 22px/1.2 "Source Serif 4",Georgia,serif;margin:0}
+.striphead span{color:var(--mut);font-size:14px}
+.years{display:flex;align-items:flex-end;gap:2px;height:150px;overflow-x:auto;padding-bottom:4px}
+.yr{flex:1 0 14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;background:none;border:0;padding:0;cursor:pointer;color:var(--mut);font:12px "Public Sans",sans-serif}
+.yr i{display:block;width:100%;background:var(--bar);border-radius:3px 3px 0 0;min-height:2px}
+.yr:hover i{background:var(--teal2)}
+.yr[aria-pressed=true] i{background:var(--acc)}
+.yr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.yr b{font-weight:500;writing-mode:vertical-rl;transform:rotate(180deg);margin-top:4px;height:30px}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
+select,.btn{font:16px "Public Sans",sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+select:focus-visible,.btn:focus-visible,.act:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--teal2)}
+.count{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.count h2{font:600 26px/1.2 "Source Serif 4",Georgia,serif;margin:0}
+.count span{color:var(--mut);font-size:14px}
+.list{list-style:none;margin:0;padding:0}
+.it{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:6px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
+.num{font:600 26px/1.1 "Source Serif 4",Georgia,serif;white-space:nowrap}
+.meta{font-size:14px;color:var(--mut);white-space:nowrap}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin-bottom:4px}
+.mat{margin:0;max-width:75ch}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.act{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--bg);cursor:pointer;white-space:nowrap}
+.act.pdf{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.act:hover{border-color:var(--teal2)}
+mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
+.more{display:flex;justify-content:center;padding:24px 0}
+.empty{padding:40px 0;color:var(--mut)}
+.foot{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+.foot p{margin:4px 0;max-width:90ch}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.load{padding:40px 0;color:var(--mut)}
+.temas{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:22px;background:var(--bg)}
+.temas summary{cursor:pointer;font:600 20px/1.3 "Source Serif 4",Georgia,serif;min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.temas summary small{font:500 14px "Public Sans",sans-serif;color:var(--mut)}
+.leyenda{font-size:14px;color:var(--mut);margin:6px 0 12px;max-width:80ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip2{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 15px "Public Sans",sans-serif;cursor:pointer;text-align:left}
+.chip2 .k{font-size:13px;color:var(--mut)}
+.chip2 .s{font-weight:700;width:1.1em;text-align:center}
+.chip2[data-s=inc]{background:var(--teal2);border-color:var(--teal2);color:light-dark(#fff,#08262a)}
+.chip2[data-s=inc] .k{color:inherit}
+.chip2[data-s=exc]{background:light-dark(#fde8e6,#3d1714);border-color:light-dark(#c8382b,#ff8a7a);color:light-dark(#8a1f16,#ffb4a8);text-decoration:line-through}
+.chip2[data-s=exc] .k{color:inherit}
+.chip2:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tog{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--ink);min-height:44px}
+.filters label.tog{flex-direction:row;align-items:center;color:var(--ink);font-size:15px}
+.tog input{width:20px;height:20px;accent-color:var(--teal2)}
+.chip2 .s:empty{display:none}
+.tags{font-size:13px;color:var(--mut);margin-top:6px}
+.novig{display:inline-block;font-size:13px;font-weight:700;color:light-dark(#8a1f16,#ffb4a8);margin-left:6px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:700px){.it{grid-template-columns:minmax(0,1fr)}.acts{justify-content:flex-start}.yr b{display:none}.years{height:110px}}
+</style>
+</head>
+<body>
+<header class="top band"><div class="wrap">
+<h1>Normativa interna USACH</h1>
+<p>Índice del repositorio LEX de Contraloría Universitaria: resoluciones, decretos y circulares con su número, fecha, materia y enlace al documento. Fuente: <a href="https://documentos.contraloria.usach.cl/publics/normativa_interna.php">buscador oficial LEX</a>.</p>
+<form class="sbox" id="f" role="search">
+<label for="q" style="position:absolute;left:-9999px">Buscar en la normativa</label>
+<input id="q" type="search" autocomplete="off" placeholder="Busca por materia o número: «compras», «delegación», «426/2025»">
+</form>
+<div class="hint">Escribe varias palabras para afinar. Acentos y mayúsculas no importan.</div>
+</div></header>
+
+<section class="strip band" aria-label="Documentos por año"><div class="wrap">
+<div class="striphead"><h2>Documentos por año</h2><span id="ylabel">Toca un año para filtrar; vuelve a tocarlo para quitarlo.</span></div>
+<div class="years" id="years"></div>
+</div></section>
+
+<main class="band"><div class="wrap">
+<div class="filters">
+<label for="fa">Año<select id="fa"></select></label>
+<label for="ft">Tipo<select id="ft"><option value="">Todos</option><option value="RES">Resoluciones</option><option value="DEC">Decretos</option><option value="CIR">Circulares</option><option value="LEY">Leyes</option><option value="DFL">DFL</option></select></label>
+<label for="fc">Capítulo oficial LEX<select id="fc"><option value="">Todos</option></select></label>
+<label for="fo">Orden<select id="fo"><option value="f">Más recientes primero</option><option value="fa">Más antiguos primero</option><option value="n">Por número</option></select></label>
+<label class="tog" for="fv"><input type="checkbox" id="fv"> Solo marcados «vigente» en la ficha</label>
+<button class="btn" id="reset" type="button">Limpiar filtros</button>
+<button class="btn" id="copycsv" type="button">Copiar resultados (CSV)</button>
+</div>
+<details class="temas" id="temas" open>
+<summary>Filtrar por temas <small id="tsum">Ningún tema marcado</small></summary>
+<p class="leyenda">Toca un tema una vez para <strong>incluirlo</strong> (✓), otra vez para <strong>excluirlo</strong> (✕) y una tercera para dejarlo neutro. Si incluyes varios, se muestran los documentos de cualquiera de ellos. Los excluidos siempre quedan fuera. Los temas se asignan por palabras clave del resumen y son orientativos.</p>
+<div class="chips" id="chips"></div>
+<div class="presets">
+<button class="btn" type="button" id="p1">Excluir títulos, becas y sumarios</button>
+<button class="btn" type="button" id="p2">Solo normativa general</button>
+<button class="btn" type="button" id="p0">Quitar temas</button>
+</div>
+</details>
+<div class="count"><h2 id="cnt" aria-live="polite">Cargando índice…</h2><span id="upd"></span></div>
+<ol class="list" id="list"></ol>
+<div class="more"><button class="btn" id="more" type="button" hidden>Mostrar 25 más</button></div>
+</div></main>
+
+<footer class="foot band"><div class="wrap">
+<p>Datos tomados del buscador público LEX de Contraloría Universitaria USACH. Este portal solo reúne metadatos y enlaces; ante cualquier diferencia prevalece el documento oficial.</p>
+<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central.</p>
+<p>«Vigente», «Capítulo» y «Materia oficial» provienen de la ficha y del buscador oficial (algunas fichas no informan vigencia, lo que no significa que estén derogadas); los temas son una clasificación orientativa por palabras clave. El índice se actualiza automáticamente cada semana.</p>
+<p>Herramienta del Departamento de Promoción del Cumplimiento.</p>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const FICHA="https://documentos.contraloria.usach.cl/publics/normativa_interna.php?";
+const FILES="https://documentos.contraloria.usach.cl/files/";
+const TN={RES:"Resolución",DEC:"Decreto",CIR:"Circular",LEY:"Ley",DFL:"DFL"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const fdate=f=>f?f.slice(8,10)+"-"+f.slice(5,7)+"-"+f.slice(0,4):"sin fecha";
+let D=[],shown=25,cur=[];
+const st={q:"",y:"",t:"",o:"f",c:"",v:false,cat:{}};
+let META={categorias:[],capitulos:[]};
+
+function filt(){
+  const raw=st.q.trim();
+  const m=raw.match(/^(\d+)\s*[\/-]\s*(\d{4})$/);
+  const words=m?[]:norm(raw).split(/\s+/).filter(Boolean);
+  const inc=[],exc=[];
+  for(const k in st.cat){if(st.cat[k]==="inc")inc.push(+k);if(st.cat[k]==="exc")exc.push(+k)}
+  let r=D.filter(d=>{
+    if(st.t&&d.t!==st.t)return false;
+    if(st.y&&d.y!==st.y)return false;
+    if(st.v&&d.v!==1)return false;
+    if(st.c!==""&&!d.cap.includes(+st.c))return false;
+    if(exc.length&&d.cat.some(i=>exc.includes(i)))return false;
+    if(inc.length&&!d.cat.some(i=>inc.includes(i)))return false;
+    if(m)return String(d.n)===m[1]&&d.y===m[2];
+    return words.every(w=>d.s.includes(w));
+  });
+  if(st.o==="fa")r=r.slice().reverse();
+  if(st.o==="n")r=r.slice().sort((a,b)=>(b.y||"").localeCompare(a.y||"")||(+a.n-+b.n));
+  return {r,words};
+}
+function hl(text,words){
+  let h=esc(text);
+  if(!words.length)return h;
+  const n=norm(text);let marks=[];
+  words.forEach(w=>{let i=0;while((i=n.indexOf(w,i))>-1){marks.push([i,i+w.length]);i+=w.length}});
+  if(!marks.length)return h;
+  marks.sort((a,b)=>a[0]-b[0]);
+  let out="",p=0;
+  marks.forEach(([a,b])=>{if(a<p)return;out+=esc(text.slice(p,a))+"<mark>"+esc(text.slice(a,b))+"</mark>";p=b});
+  return out+esc(text.slice(p));
+}
+function row(d,words){
+  const cita=`${TN[d.t]||d.t} N° ${d.n}${d.f?", de "+fdate(d.f):""}`;
+  const url=d.p&&/^https?:/.test(d.p)?d.p:FILES+d.p;
+  const pdf=d.p?`<a class="act pdf" href="${esc(url)}" target="_blank" rel="noopener">Abrir PDF</a>`:"";
+  const nota=d.ac?`<div class="meta" style="white-space:normal">PDF no publicado: se solicita copia a Archivo Central.</div>`:"";
+  const fi=d.q?`<a class="act" href="${esc(FICHA+d.q)}" target="_blank" rel="noopener">Ver ficha</a>`:"";
+  return `<li class="it"><div><div class="chip">${esc(d.t)}</div><div class="num">${esc(d.n)}${d.y?"/"+esc(d.y):""}</div><div class="meta">${esc(fdate(d.f))}${d.v===0?'<span class="novig">No vigente</span>':""}</div></div>
+  <div><p class="mat">${hl(d.r,words)}</p>${nota}<div class="tags">${esc(d.cat.map(i=>META.categorias[i]).join(" · "))}${d.cap.length?" · Capítulo: "+esc(d.cap.map(i=>META.capitulos[i]).join(", ")):""}${d.m?" · Materia oficial: "+esc(d.m.toLowerCase()):""}</div></div>
+  <div class="acts">${pdf}${fi}<button class="act" type="button" data-c="${esc(cita)}">Copiar cita</button></div></li>`;
+}
+function render(){
+  const {r,words}=filt();cur=r;
+  const ctx=[st.t?(TN[st.t]||st.t).toLowerCase()+"s":"",st.y?"de "+st.y:""].filter(Boolean).join(" ");
+  $("cnt").textContent=r.length.toLocaleString("es-CL")+(r.length===1?" documento":" documentos")+(ctx?" ("+ctx+")":"");
+  $("list").innerHTML=r.length?r.slice(0,shown).map(d=>row(d,words)).join(""):`<li class="empty">No hay documentos con esos criterios. Prueba con menos palabras o quita el filtro de año.</li>`;
+  $("more").hidden=r.length<=shown;
+  $("more").textContent="Mostrar 25 más ("+(r.length-Math.min(shown,r.length)).toLocaleString("es-CL")+" restantes)";
+  document.querySelectorAll(".yr").forEach(b=>b.setAttribute("aria-pressed",b.dataset.y===st.y?"true":"false"));
+  $("fa").value=st.y;
+  document.querySelectorAll(".chip2").forEach(b=>{const s=st.cat[b.dataset.i]||"";b.dataset.s=s;b.querySelector(".s").textContent=s==="inc"?"✓":s==="exc"?"✕":"";b.setAttribute("aria-label",META.categorias[b.dataset.i]+": "+(s==="inc"?"incluido":s==="exc"?"excluido":"neutro"))});
+  const ni=Object.values(st.cat).filter(x=>x==="inc").length,ne=Object.values(st.cat).filter(x=>x==="exc").length;
+  $("tsum").textContent=ni||ne?[ni?ni+" incluido"+(ni>1?"s":""):"",ne?ne+" excluido"+(ne>1?"s":""):""].filter(Boolean).join(" · "):"Ningún tema marcado";
+  try{localStorage.setItem("lex-f2",JSON.stringify({t:st.t,o:st.o,c:st.c,v:st.v,cat:st.cat}))}catch(e){}
+}
+function years(){
+  const c={};D.forEach(d=>{if(d.y)c[d.y]=(c[d.y]||0)+1});
+  const ys=Object.keys(c).sort();const max=Math.max(...Object.values(c));
+  $("years").innerHTML=ys.map(y=>`<button class="yr" type="button" data-y="${y}" aria-pressed="false" title="${y}: ${c[y]} documentos" aria-label="${y}, ${c[y]} documentos"><i style="height:${Math.max(2,Math.round(c[y]/max*100))}%"></i><b>${y}</b></button>`).join("");
+  $("fa").innerHTML=`<option value="">Todos</option>`+ys.slice().reverse().map(y=>`<option value="${y}">${y} (${c[y]})</option>`).join("");
+  const last=$("years").lastElementChild;if(last)last.scrollIntoView({inline:"end",block:"nearest"});
+}
+function chips(){
+  const c=META.categorias.map(()=>0);D.forEach(d=>d.cat.forEach(i=>c[i]++));
+  $("chips").innerHTML=META.categorias.map((n,i)=>`<button type="button" class="chip2" data-i="${i}" data-s=""><span class="s" aria-hidden="true"></span>${esc(n)} <span class="k">${c[i].toLocaleString("es-CL")}</span></button>`).join("");
+  $("fc").innerHTML='<option value="">Todos</option>'+META.capitulos.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join("");
+}
+const CI=n=>META.categorias.indexOf(n);
+function preset(inc,exc){st.cat={};inc.forEach(n=>{const i=CI(n);if(i>-1)st.cat[i]="inc"});exc.forEach(n=>{const i=CI(n);if(i>-1)st.cat[i]="exc"});shown=25;render()}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.k);toast.k=setTimeout(()=>e.classList.remove("on"),1800)}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast("No se pudo copiar en este navegador")}}
+
+let tm;
+$("q").addEventListener("input",e=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=e.target.value;shown=25;render()},150)});
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("years").addEventListener("click",e=>{const b=e.target.closest(".yr");if(!b)return;st.y=st.y===b.dataset.y?"":b.dataset.y;shown=25;render()});
+$("fa").addEventListener("change",e=>{st.y=e.target.value;shown=25;render()});
+$("ft").addEventListener("change",e=>{st.t=e.target.value;shown=25;render()});
+$("fo").addEventListener("change",e=>{st.o=e.target.value;render()});
+$("reset").addEventListener("click",()=>{Object.assign(st,{q:"",y:"",t:"",o:"f",c:"",v:false,cat:{}});$("q").value="";$("ft").value="";$("fo").value="f";$("fc").value="";$("fv").checked=false;shown=25;render()});
+$("more").addEventListener("click",()=>{shown+=25;render()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip2");if(!b)return;const i=b.dataset.i,s=st.cat[i]||"";const nx=s===""?"inc":s==="inc"?"exc":"";if(nx)st.cat[i]=nx;else delete st.cat[i];shown=25;render()});
+$("fc").addEventListener("change",e=>{st.c=e.target.value;shown=25;render()});
+$("fv").addEventListener("change",e=>{st.v=e.target.checked;shown=25;render()});
+$("p1").addEventListener("click",()=>preset([],["Títulos y grados","Becas y beneficios estudiantiles","Sumarios, investigaciones y disciplina"]));
+$("p2").addEventListener("click",()=>preset(["Reglamentos, políticas y normas generales","Organización y estructura","Probidad, transparencia y lobby"],["Títulos y grados","Becas y beneficios estudiantiles","Sumarios, investigaciones y disciplina","Planes, programas y cursos","Admisión, cupos y vacantes"]));
+$("p0").addEventListener("click",()=>{st.cat={};shown=25;render()});
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)copy(b.dataset.c,"Cita copiada")});
+$("copycsv").addEventListener("click",()=>{
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[["Tipo","Número","Fecha","Materia","PDF","Ficha","Vigente","Temas"].join(",")].concat(cur.map(d=>[d.t,d.n,fdate(d.f),q(d.r),d.p?(/^https?:/.test(d.p)?d.p:FILES+d.p):"",d.q?q(FICHA+d.q):"",d.v===1?"Sí":d.v===0?"No":"",q(d.cat.map(i=>META.categorias[i]).join("; "))].join(",")));
+  copy(lines.join("\n"),cur.length.toLocaleString("es-CL")+" filas copiadas; pégalas en Excel o Sheets");
+});
+
+async function load(){
+  try{
+    const res=await fetch("data.json");
+    const reader=res.body.getReader();let got=0,chunks=[];
+    for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;$("cnt").textContent="Cargando índice… "+Math.round(got/1024)+" KB"}
+    const txt=new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
+    const J=JSON.parse(txt);META=J.meta;
+    D=J.docs.map(a=>({t:a[0],n:a[1],f:a[2],y:a[2]?a[2].slice(0,4):"",r:a[3],p:a[4],q:a[5],ac:a[6]===1,v:a[7],cap:a[8],cat:a[9],m:a[10]||"",s:norm(a[1]+" "+a[3]+" "+(a[10]||""))}));
+    years();chips();if(window.innerWidth<700)$("temas").open=false;
+    try{const s=JSON.parse(localStorage.getItem("lex-f2")||"{}");if(s.t)st.t=s.t;if(s.o)st.o=s.o;if(s.c)st.c=s.c;st.v=!!s.v;if(s.cat)st.cat=s.cat;$("ft").value=st.t;$("fo").value=st.o;$("fc").value=st.c;$("fv").checked=st.v}catch(e){}
+    const conPdf=D.filter(d=>d.p).length;
+    $("upd").textContent=D.length.toLocaleString("es-CL")+" fichas indexadas · "+conPdf.toLocaleString("es-CL")+" con PDF · actualizado el "+META.actualizado;
+    render();
+  }catch(e){$("cnt").textContent="No se pudo cargar el índice. Recarga la página.";}
+}
+load();
+}
+</script>
+</body>
+</html>
