@@ -1,4 +1,5 @@
 name: Indexar LEX USACH
+# Actualiza el índice, los Excel y el portal web (docs/, publicado con GitHub Pages).
 
 on:
   schedule:
@@ -39,10 +40,13 @@ jobs:
 
       - name: Índice LEX (incremental)
         run: |
-          ARGS="--modo indice --pausa 1.0"
+          ARGS="--modo indice --pausa 0.5"
           [ -n "${{ inputs.tipo }}" ] && ARGS="$ARGS --tipo ${{ inputs.tipo }}"
           [ -n "${{ inputs.anio }}" ] && ARGS="$ARGS --anio ${{ inputs.anio }}"
           python indexar_lex.py $ARGS
+
+      - name: Capítulos oficiales LEX y portal
+        run: python indexar_lex.py --modo capitulos --pausa 0.5
 
       - name: Barrido de PDF del año indicado (opcional)
         if: ${{ inputs.barrido == 'si' }}
@@ -55,7 +59,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add datos/lex.csv salida/
+          git add datos/lex.csv salida/ docs/
           git diff --cached --quiet || git commit -m "Actualiza índice LEX ($(date +%d-%m-%Y))"
           git push
 
