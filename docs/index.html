@@ -53,6 +53,8 @@ select:focus-visible,.btn:focus-visible,.act:focus-visible{outline:3px solid var
 .it{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:6px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
 .num{font:600 26px/1.1 "Source Serif 4",Georgia,serif;white-space:nowrap}
 .meta{font-size:14px;color:var(--mut);white-space:nowrap}
+.chip.caido{background:light-dark(#fdecec,#3a1414);color:light-dark(#a12b2b,#ff9b9b);border-color:light-dark(#f0b9b9,#6b2a2a);margin-left:4px}
+.act.caido{opacity:.75;text-decoration:line-through}
 .chip.dpc{background:light-dark(#fff3e6,#3a2410);color:light-dark(#9a4a00,#ffb26b);border-color:light-dark(#f3c999,#6b4318);margin-left:4px}
 .chip{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin-bottom:4px}
 .mat{margin:0;max-width:75ch}
@@ -116,6 +118,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 <label for="fs">Fuente<select id="fs"><option value="">Todas</option><option value="lex">Buscador LEX (Contraloría)</option><option value="dpc">Fuente complementaria</option></select></label>
 <label for="fo">Orden<select id="fo"><option value="f">Más recientes primero</option><option value="fa">Más antiguos primero</option><option value="n">Por número</option></select></label>
 <label class="tog" for="fv"><input type="checkbox" id="fv"> Solo marcados «vigente» en la ficha</label>
+<label class="tog" for="fk"><input type="checkbox" id="fk"> Solo links caídos</label>
 <button class="btn" id="reset" type="button">Limpiar filtros</button>
 <button class="btn" id="copycsv" type="button">Copiar resultados (CSV)</button>
 <a class="btn" id="sync" href="https://github.com/paulgoodman0499/lex-usach/actions/workflows/fuente-complementaria.yml" target="_blank" rel="noopener" title="Abre GitHub: presiona «Run workflow». En unos 2 minutos el portal muestra lo nuevo de la carpeta Drive." style="text-decoration:none;display:inline-flex;align-items:center">Actualizar fuente complementaria</a>
@@ -137,7 +140,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 
 <footer class="foot band"><div class="wrap">
 <p>Datos tomados del buscador público LEX de Contraloría Universitaria USACH. Este portal solo reúne metadatos y enlaces; ante cualquier diferencia prevalece el documento oficial.</p>
-<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Fuente complementaria» provienen del archivo documental del Departamento de Promoción del Cumplimiento, alojado en Google Drive; si además figuran en LEX, el botón «Fuente complementaria» abre esa copia. La fuente complementaria se revisa automáticamente cada hora; «Actualizar fuente complementaria» fuerza la lectura inmediata (requiere sesión en GitHub con permiso sobre el repositorio). Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central.</p>
+<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Fuente complementaria» provienen del archivo documental del Departamento de Promoción del Cumplimiento, alojado en Google Drive; si además figuran en LEX, el botón «Fuente complementaria» abre esa copia. La fuente complementaria se revisa automáticamente cada hora; «Actualizar fuente complementaria» fuerza la lectura inmediata (requiere sesión en GitHub con permiso sobre el repositorio). Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central. La etiqueta «Link caído en portal» marca los PDF que el servidor de LEX responde como «Not Found»; se revisan todos los días y la etiqueta desaparece sola cuando el enlace vuelve a funcionar.</p>
 <p>«Vigente», «Capítulo» y «Materia oficial» provienen de la ficha y del buscador oficial (algunas fichas no informan vigencia, lo que no significa que estén derogadas); los temas son una clasificación orientativa por palabras clave. El índice LEX se actualiza automáticamente cada día.</p>
 <p>Herramienta del Departamento de Promoción del Cumplimiento.</p>
 </div></footer>
@@ -153,7 +156,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const fdate=f=>!f?"sin fecha":f.length===4?"año "+f:f.slice(8,10)+"-"+f.slice(5,7)+"-"+f.slice(0,4);
 let D=[],shown=25,cur=[];
-const st={q:"",y:"",t:"",o:"f",c:"",v:false,cat:{},f:""};
+const st={q:"",y:"",t:"",o:"f",c:"",v:false,k:false,cat:{},f:""};
 let META={categorias:[],capitulos:[]};
 
 function filt(){
@@ -166,6 +169,7 @@ function filt(){
     if(st.t&&d.t!==st.t)return false;
     if(st.y&&d.y!==st.y)return false;
     if(st.v&&d.v!==1)return false;
+    if(st.k&&!d.k)return false;
     if(st.f==="dpc"&&!d.o&&!d.c)return false;
     if(st.f==="lex"&&d.o)return false;
     if(st.c!==""&&!d.cap.includes(+st.c))return false;
@@ -192,11 +196,11 @@ function hl(text,words){
 function row(d,words){
   const cita=`${TN[d.t]||d.t} N° ${d.n}${d.f?", de "+(d.f.length===4?d.f:fdate(d.f)):""}`;
   const url=d.p&&/^https?:/.test(d.p)?d.p:FILES+d.p;
-  const pdf=d.p?`<a class="act pdf" href="${esc(url)}" target="_blank" rel="noopener">Abrir PDF</a>`:"";
+  const pdf=d.p?(d.k?`<a class="act caido" href="${esc(url)}" target="_blank" rel="noopener" title="El servidor de LEX responde «Not Found» para este PDF">Abrir PDF</a>`:`<a class="act pdf" href="${esc(url)}" target="_blank" rel="noopener">Abrir PDF</a>`):"";
   const nota=d.ac?`<div class="meta" style="white-space:normal">PDF no publicado: se solicita copia a Archivo Central.</div>`:"";
   const cp=d.c?`<a class="act pdf" href="${esc(d.c)}" target="_blank" rel="noopener">Fuente complementaria</a>`:"";
   const fi=d.q?`<a class="act" href="${esc(FICHA+d.q)}" target="_blank" rel="noopener">Ver ficha</a>`:"";
-  return `<li class="it"><div><div class="chip">${esc(d.t)}</div>${d.o||d.c?'<div class="chip dpc">Fuente complementaria</div>':""}<div class="num">${esc(d.n)}${d.y?"/"+esc(d.y):""}</div><div class="meta">${esc(fdate(d.f))}${d.v===0?'<span class="novig">No vigente</span>':""}</div></div>
+  return `<li class="it"><div><div class="chip">${esc(d.t)}</div>${d.o||d.c?'<div class="chip dpc">Fuente complementaria</div>':""}${d.k?'<div class="chip caido" title="El servidor de LEX responde «Not Found» para este PDF">Link caído en portal</div>':""}<div class="num">${esc(d.n)}${d.y?"/"+esc(d.y):""}</div><div class="meta">${esc(fdate(d.f))}${d.v===0?'<span class="novig">No vigente</span>':""}</div></div>
   <div><p class="mat">${hl(d.r,words)}</p>${nota}<div class="tags">${esc(d.cat.map(i=>META.categorias[i]).join(" · "))}${d.cap.length?" · Capítulo: "+esc(d.cap.map(i=>META.capitulos[i]).join(", ")):""}${d.m?" · Materia oficial: "+esc(d.m.toLowerCase()):""}</div></div>
   <div class="acts">${pdf}${cp}${fi}<button class="act" type="button" data-c="${esc(cita)}">Copiar cita</button></div></li>`;
 }
@@ -238,11 +242,12 @@ $("years").addEventListener("click",e=>{const b=e.target.closest(".yr");if(!b)re
 $("fa").addEventListener("change",e=>{st.y=e.target.value;shown=25;render()});
 $("ft").addEventListener("change",e=>{st.t=e.target.value;shown=25;render()});
 $("fo").addEventListener("change",e=>{st.o=e.target.value;render()});
-$("reset").addEventListener("click",()=>{Object.assign(st,{q:"",y:"",t:"",o:"f",c:"",v:false,cat:{},f:""});$("fs").value="";$("q").value="";$("ft").value="";$("fo").value="f";$("fc").value="";$("fv").checked=false;shown=25;render()});
+$("reset").addEventListener("click",()=>{Object.assign(st,{q:"",y:"",t:"",o:"f",c:"",v:false,k:false,cat:{},f:""});$("fs").value="";$("q").value="";$("ft").value="";$("fo").value="f";$("fc").value="";$("fv").checked=false;$("fk").checked=false;shown=25;render()});
 $("more").addEventListener("click",()=>{shown+=25;render()});
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip2");if(!b)return;const i=b.dataset.i,s=st.cat[i]||"";const nx=s===""?"inc":s==="inc"?"exc":"";if(nx)st.cat[i]=nx;else delete st.cat[i];shown=25;render()});
 $("fc").addEventListener("change",e=>{st.c=e.target.value;shown=25;render()});
 $("fv").addEventListener("change",e=>{st.v=e.target.checked;shown=25;render()});
+$("fk").addEventListener("change",e=>{st.k=e.target.checked;shown=25;render()});
 $("fs").addEventListener("change",e=>{st.f=e.target.value;shown=25;render()});
 $("p1").addEventListener("click",()=>preset([],["Títulos y grados","Becas y beneficios estudiantiles","Sumarios, investigaciones y disciplina"]));
 $("p2").addEventListener("click",()=>preset(["Reglamentos, políticas y normas generales","Organización y estructura","Probidad, transparencia y lobby"],["Títulos y grados","Becas y beneficios estudiantiles","Sumarios, investigaciones y disciplina","Planes, programas y cursos","Admisión, cupos y vacantes"]));
@@ -261,11 +266,11 @@ async function load(){
     for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;$("cnt").textContent="Cargando índice… "+Math.round(got/1024)+" KB"}
     const txt=new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
     const J=JSON.parse(txt);META=J.meta;
-    D=J.docs.map(a=>({t:a[0],n:a[1],f:a[2],y:a[2]?a[2].slice(0,4):"",r:a[3],p:a[4],q:a[5],ac:a[6]===1,v:a[7],cap:a[8],cat:a[9],m:a[10]||"",o:a[11]===1,c:a[12]||"",s:norm(a[1]+" "+a[3]+" "+(a[10]||""))}));
+    D=J.docs.map(a=>({t:a[0],n:a[1],f:a[2],y:a[2]?a[2].slice(0,4):"",r:a[3],p:a[4],q:a[5],ac:a[6]===1,v:a[7],cap:a[8],cat:a[9],m:a[10]||"",o:a[11]===1,c:a[12]||"",k:a[13]===1,s:norm(a[1]+" "+a[3]+" "+(a[10]||""))}));
     years();chips();if(window.innerWidth<700)$("temas").open=false;
     try{const s=JSON.parse(localStorage.getItem("lex-f2")||"{}");if(s.t)st.t=s.t;if(s.o)st.o=s.o;if(s.c)st.c=s.c;st.v=!!s.v;if(s.cat)st.cat=s.cat;$("ft").value=st.t;$("fo").value=st.o;$("fc").value=st.c;$("fv").checked=st.v}catch(e){}
     const conPdf=D.filter(d=>d.p).length;
-    $("upd").textContent=D.length.toLocaleString("es-CL")+" fichas indexadas · "+conPdf.toLocaleString("es-CL")+" con PDF · "+D.filter(d=>d.o||d.c).length.toLocaleString("es-CL")+" en fuente complementaria · actualizado el "+META.actualizado;
+    $("upd").textContent=D.length.toLocaleString("es-CL")+" fichas indexadas · "+conPdf.toLocaleString("es-CL")+" con PDF · "+D.filter(d=>d.o||d.c).length.toLocaleString("es-CL")+" en fuente complementaria · "+D.filter(d=>d.k).length.toLocaleString("es-CL")+" links caídos · actualizado el "+META.actualizado;
     render();
   }catch(e){$("cnt").textContent="No se pudo cargar el índice. Recarga la página.";}
 }
