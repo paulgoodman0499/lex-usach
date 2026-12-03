@@ -113,11 +113,12 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 <label for="fa">Año<select id="fa"></select></label>
 <label for="ft">Tipo<select id="ft"><option value="">Todos</option><option value="RES">Resoluciones</option><option value="DEC">Decretos</option><option value="CIR">Circulares</option><option value="LEY">Leyes</option><option value="DFL">DFL</option></select></label>
 <label for="fc">Capítulo oficial LEX<select id="fc"><option value="">Todos</option></select></label>
-<label for="fs">Fuente<select id="fs"><option value="">Todas</option><option value="lex">Buscador LEX (Contraloría)</option><option value="dpc">Archivo DPC</option></select></label>
+<label for="fs">Fuente<select id="fs"><option value="">Todas</option><option value="lex">Buscador LEX (Contraloría)</option><option value="dpc">Fuente complementaria</option></select></label>
 <label for="fo">Orden<select id="fo"><option value="f">Más recientes primero</option><option value="fa">Más antiguos primero</option><option value="n">Por número</option></select></label>
 <label class="tog" for="fv"><input type="checkbox" id="fv"> Solo marcados «vigente» en la ficha</label>
 <button class="btn" id="reset" type="button">Limpiar filtros</button>
 <button class="btn" id="copycsv" type="button">Copiar resultados (CSV)</button>
+<a class="btn" id="sync" href="https://github.com/paulgoodman0499/lex-usach/actions/workflows/fuente-complementaria.yml" target="_blank" rel="noopener" title="Abre GitHub: presiona «Run workflow». En unos 2 minutos el portal muestra lo nuevo de la carpeta Drive." style="text-decoration:none;display:inline-flex;align-items:center">Actualizar fuente complementaria</a>
 </div>
 <details class="temas" id="temas" open>
 <summary>Filtrar por temas <small id="tsum">Ningún tema marcado</small></summary>
@@ -136,7 +137,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 
 <footer class="foot band"><div class="wrap">
 <p>Datos tomados del buscador público LEX de Contraloría Universitaria USACH. Este portal solo reúne metadatos y enlaces; ante cualquier diferencia prevalece el documento oficial.</p>
-<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Archivo DPC» provienen del archivo del Departamento de Promoción del Cumplimiento y se abren desde Google Drive; si además están en LEX, aparece el botón «Copia DPC». Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central.</p>
+<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Fuente complementaria» provienen del archivo documental del Departamento de Promoción del Cumplimiento, alojado en Google Drive; si además figuran en LEX, el botón «Fuente complementaria» abre esa copia. La fuente complementaria se revisa automáticamente cada hora; «Actualizar fuente complementaria» fuerza la lectura inmediata (requiere sesión en GitHub con permiso sobre el repositorio). Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central.</p>
 <p>«Vigente», «Capítulo» y «Materia oficial» provienen de la ficha y del buscador oficial (algunas fichas no informan vigencia, lo que no significa que estén derogadas); los temas son una clasificación orientativa por palabras clave. El índice se actualiza automáticamente cada semana.</p>
 <p>Herramienta del Departamento de Promoción del Cumplimiento.</p>
 </div></footer>
@@ -193,9 +194,9 @@ function row(d,words){
   const url=d.p&&/^https?:/.test(d.p)?d.p:FILES+d.p;
   const pdf=d.p?`<a class="act pdf" href="${esc(url)}" target="_blank" rel="noopener">Abrir PDF</a>`:"";
   const nota=d.ac?`<div class="meta" style="white-space:normal">PDF no publicado: se solicita copia a Archivo Central.</div>`:"";
-  const cp=d.c?`<a class="act pdf" href="${esc(d.c)}" target="_blank" rel="noopener">Copia DPC</a>`:"";
+  const cp=d.c?`<a class="act pdf" href="${esc(d.c)}" target="_blank" rel="noopener">Fuente complementaria</a>`:"";
   const fi=d.q?`<a class="act" href="${esc(FICHA+d.q)}" target="_blank" rel="noopener">Ver ficha</a>`:"";
-  return `<li class="it"><div><div class="chip">${esc(d.t)}</div>${d.o||d.c?'<div class="chip dpc">Archivo DPC</div>':""}<div class="num">${esc(d.n)}${d.y?"/"+esc(d.y):""}</div><div class="meta">${esc(fdate(d.f))}${d.v===0?'<span class="novig">No vigente</span>':""}</div></div>
+  return `<li class="it"><div><div class="chip">${esc(d.t)}</div>${d.o||d.c?'<div class="chip dpc">Fuente complementaria</div>':""}<div class="num">${esc(d.n)}${d.y?"/"+esc(d.y):""}</div><div class="meta">${esc(fdate(d.f))}${d.v===0?'<span class="novig">No vigente</span>':""}</div></div>
   <div><p class="mat">${hl(d.r,words)}</p>${nota}<div class="tags">${esc(d.cat.map(i=>META.categorias[i]).join(" · "))}${d.cap.length?" · Capítulo: "+esc(d.cap.map(i=>META.capitulos[i]).join(", ")):""}${d.m?" · Materia oficial: "+esc(d.m.toLowerCase()):""}</div></div>
   <div class="acts">${pdf}${cp}${fi}<button class="act" type="button" data-c="${esc(cita)}">Copiar cita</button></div></li>`;
 }
@@ -264,7 +265,7 @@ async function load(){
     years();chips();if(window.innerWidth<700)$("temas").open=false;
     try{const s=JSON.parse(localStorage.getItem("lex-f2")||"{}");if(s.t)st.t=s.t;if(s.o)st.o=s.o;if(s.c)st.c=s.c;st.v=!!s.v;if(s.cat)st.cat=s.cat;$("ft").value=st.t;$("fo").value=st.o;$("fc").value=st.c;$("fv").checked=st.v}catch(e){}
     const conPdf=D.filter(d=>d.p).length;
-    $("upd").textContent=D.length.toLocaleString("es-CL")+" fichas indexadas · "+conPdf.toLocaleString("es-CL")+" con PDF · "+D.filter(d=>d.o||d.c).length.toLocaleString("es-CL")+" del Archivo DPC · actualizado el "+META.actualizado;
+    $("upd").textContent=D.length.toLocaleString("es-CL")+" fichas indexadas · "+conPdf.toLocaleString("es-CL")+" con PDF · "+D.filter(d=>d.o||d.c).length.toLocaleString("es-CL")+" en fuente complementaria · actualizado el "+META.actualizado;
     render();
   }catch(e){$("cnt").textContent="No se pudo cargar el índice. Recarga la página.";}
 }
