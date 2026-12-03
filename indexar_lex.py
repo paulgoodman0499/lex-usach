@@ -179,7 +179,7 @@ def exportar_portal(base):
         pdf = r["enlace_pdf"].replace("https://documentos.contraloria.usach.cl/files/", "")
         q = r["enlace_ficha"].split("?", 1)[1] if "?" in r["enlace_ficha"] else ""
         filas.append([r["tipo"], int(r["numero"]) if r["numero"].isdigit() else r["numero"],
-                      r["fecha"] if r["anio"] != "1899" else "", r["resumen"], pdf, q,
+                      (r["fecha"] or r.get("anio", "")) if r["anio"] != "1899" else "", r["resumen"], pdf, q,
                       1 if "solicitar copia" in r["estado_pdf"].lower() else 0,
                       {"Sí": 1, "No": 0}.get(r.get("vigente", ""), -1),
                       [cidx[c] for c in r.get("capitulo", "").split("; ") if c in cidx],
