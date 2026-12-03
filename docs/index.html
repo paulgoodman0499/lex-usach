@@ -136,7 +136,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 
 <footer class="foot band"><div class="wrap">
 <p>Datos tomados del buscador público LEX de Contraloría Universitaria USACH. Este portal solo reúne metadatos y enlaces; ante cualquier diferencia prevalece el documento oficial.</p>
-<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Archivo DPC» provienen del archivo del Departamento de Promoción del Cumplimiento y se abren desde Google Drive. Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central.</p>
+<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Archivo DPC» provienen del archivo del Departamento de Promoción del Cumplimiento y se abren desde Google Drive; si además están en LEX, aparece el botón «Copia DPC». Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central.</p>
 <p>«Vigente», «Capítulo» y «Materia oficial» provienen de la ficha y del buscador oficial (algunas fichas no informan vigencia, lo que no significa que estén derogadas); los temas son una clasificación orientativa por palabras clave. El índice se actualiza automáticamente cada semana.</p>
 <p>Herramienta del Departamento de Promoción del Cumplimiento.</p>
 </div></footer>
@@ -165,7 +165,7 @@ function filt(){
     if(st.t&&d.t!==st.t)return false;
     if(st.y&&d.y!==st.y)return false;
     if(st.v&&d.v!==1)return false;
-    if(st.f==="dpc"&&!d.o)return false;
+    if(st.f==="dpc"&&!d.o&&!d.c)return false;
     if(st.f==="lex"&&d.o)return false;
     if(st.c!==""&&!d.cap.includes(+st.c))return false;
     if(exc.length&&d.cat.some(i=>exc.includes(i)))return false;
@@ -193,10 +193,11 @@ function row(d,words){
   const url=d.p&&/^https?:/.test(d.p)?d.p:FILES+d.p;
   const pdf=d.p?`<a class="act pdf" href="${esc(url)}" target="_blank" rel="noopener">Abrir PDF</a>`:"";
   const nota=d.ac?`<div class="meta" style="white-space:normal">PDF no publicado: se solicita copia a Archivo Central.</div>`:"";
+  const cp=d.c?`<a class="act pdf" href="${esc(d.c)}" target="_blank" rel="noopener">Copia DPC</a>`:"";
   const fi=d.q?`<a class="act" href="${esc(FICHA+d.q)}" target="_blank" rel="noopener">Ver ficha</a>`:"";
-  return `<li class="it"><div><div class="chip">${esc(d.t)}</div>${d.o?'<div class="chip dpc">Archivo DPC</div>':""}<div class="num">${esc(d.n)}${d.y?"/"+esc(d.y):""}</div><div class="meta">${esc(fdate(d.f))}${d.v===0?'<span class="novig">No vigente</span>':""}</div></div>
+  return `<li class="it"><div><div class="chip">${esc(d.t)}</div>${d.o||d.c?'<div class="chip dpc">Archivo DPC</div>':""}<div class="num">${esc(d.n)}${d.y?"/"+esc(d.y):""}</div><div class="meta">${esc(fdate(d.f))}${d.v===0?'<span class="novig">No vigente</span>':""}</div></div>
   <div><p class="mat">${hl(d.r,words)}</p>${nota}<div class="tags">${esc(d.cat.map(i=>META.categorias[i]).join(" · "))}${d.cap.length?" · Capítulo: "+esc(d.cap.map(i=>META.capitulos[i]).join(", ")):""}${d.m?" · Materia oficial: "+esc(d.m.toLowerCase()):""}</div></div>
-  <div class="acts">${pdf}${fi}<button class="act" type="button" data-c="${esc(cita)}">Copiar cita</button></div></li>`;
+  <div class="acts">${pdf}${cp}${fi}<button class="act" type="button" data-c="${esc(cita)}">Copiar cita</button></div></li>`;
 }
 function render(){
   const {r,words}=filt();cur=r;
@@ -259,11 +260,11 @@ async function load(){
     for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;$("cnt").textContent="Cargando índice… "+Math.round(got/1024)+" KB"}
     const txt=new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
     const J=JSON.parse(txt);META=J.meta;
-    D=J.docs.map(a=>({t:a[0],n:a[1],f:a[2],y:a[2]?a[2].slice(0,4):"",r:a[3],p:a[4],q:a[5],ac:a[6]===1,v:a[7],cap:a[8],cat:a[9],m:a[10]||"",o:a[11]===1,s:norm(a[1]+" "+a[3]+" "+(a[10]||""))}));
+    D=J.docs.map(a=>({t:a[0],n:a[1],f:a[2],y:a[2]?a[2].slice(0,4):"",r:a[3],p:a[4],q:a[5],ac:a[6]===1,v:a[7],cap:a[8],cat:a[9],m:a[10]||"",o:a[11]===1,c:a[12]||"",s:norm(a[1]+" "+a[3]+" "+(a[10]||""))}));
     years();chips();if(window.innerWidth<700)$("temas").open=false;
     try{const s=JSON.parse(localStorage.getItem("lex-f2")||"{}");if(s.t)st.t=s.t;if(s.o)st.o=s.o;if(s.c)st.c=s.c;st.v=!!s.v;if(s.cat)st.cat=s.cat;$("ft").value=st.t;$("fo").value=st.o;$("fc").value=st.c;$("fv").checked=st.v}catch(e){}
     const conPdf=D.filter(d=>d.p).length;
-    $("upd").textContent=D.length.toLocaleString("es-CL")+" fichas indexadas · "+conPdf.toLocaleString("es-CL")+" con PDF · "+D.filter(d=>d.o).length.toLocaleString("es-CL")+" del Archivo DPC · actualizado el "+META.actualizado;
+    $("upd").textContent=D.length.toLocaleString("es-CL")+" fichas indexadas · "+conPdf.toLocaleString("es-CL")+" con PDF · "+D.filter(d=>d.o||d.c).length.toLocaleString("es-CL")+" del Archivo DPC · actualizado el "+META.actualizado;
     render();
   }catch(e){$("cnt").textContent="No se pudo cargar el índice. Recarga la página.";}
 }
