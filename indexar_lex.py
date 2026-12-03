@@ -184,7 +184,8 @@ def exportar_portal(base):
                       {"Sí": 1, "No": 0}.get(r.get("vigente", ""), -1),
                       [cidx[c] for c in r.get("capitulo", "").split("; ") if c in cidx],
                       [idx[c] for c in categorizar(r["resumen"])],
-                      re.sub(r"\s*-\s*", "; ", r.get("materias", "")).strip("; ")])
+                      re.sub(r"\s*-\s*", "; ", r.get("materias", "")).strip("; "),
+                      1 if r["origen"] == "drive" else 0])
     filas.sort(key=lambda x: (x[2] or "0000", x[1] if isinstance(x[1], int) else 0), reverse=True)
     os.makedirs("docs", exist_ok=True)
     meta = {"actualizado": dt.datetime.now().strftime("%d-%m-%Y"), "categorias": nombres, "capitulos": caps}
@@ -193,6 +194,66 @@ def exportar_portal(base):
         f.write(",\n".join(json.dumps(x, ensure_ascii=False) for x in filas))
         f.write("\n]}")
     print(f"Portal: {PORTAL_PATH} ({len(filas)} registros)")
+
+
+DRIVE_ENTRADA = re.compile(
+    r'<a href="(https://drive\.google\.com/(?:file/d/([\w-]+)|drive/folders/([\w-]+))[^"]*)".*?'
+    r'<div class="flip-entry-title">(.*?)</div>', re.S)
+NOMBRE_DPC = re.compile(r"^REX\s+(\d+|s-n)-(\d{4})(?:\s+\((\d{2})-(\d{2})-(\d{4})\))?\s+(.*?)\.pdf$", re.I)
+
+
+def leer_carpeta_drive(fid, pausa, ruta="", vistas=None):
+    """Lee una carpeta pública de Google Drive (y sus subcarpetas) sin credenciales."""
+    vistas = vistas if vistas is not None else set()
+    if fid in vistas:
+        return []
+    vistas.add(fid)
+    r = get(f"https://drive.google.com/embeddedfolderview?id={fid}", pausa)
+    if r is None or r.status_code != 200:
+        print(f"Drive: no se pudo leer la carpeta {fid}", file=sys.stderr)
+        return []
+    out = []
+    for _, archivo, carpeta, titulo in DRIVE_ENTRADA.findall(r.text):
+        titulo = html.unescape(titulo).strip()
+        if carpeta:
+            out += leer_carpeta_drive(carpeta, pausa, ruta + titulo + "/", vistas)
+        elif archivo and titulo.lower().endswith(".pdf"):
+            out.append((titulo, f"https://drive.google.com/file/d/{archivo}/view", ruta))
+    return out
+
+
+def modo_drive(base, args):
+    """Incorpora los PDF del Archivo DPC (carpeta pública en Drive) nombrados 'REX N-AAAA (dd-mm-aaaa) MATERIA.pdf'."""
+    ids = [x.strip() for x in (args.drive or os.environ.get("DRIVE_FOLDER_ID", "")).split(",") if x.strip()]
+    if not ids:
+        print("Drive: no se indicó carpeta (DRIVE_FOLDER_ID)."); return 0
+    archivos = []
+    for fid in ids:
+        archivos += leer_carpeta_drive(fid, args.pausa)
+    previos = {k for k, r in base.items() if r["origen"] == "drive"}
+    vistos, nuevos, omitidos = set(), 0, []
+    for nombre, enlace, ruta in archivos:
+        m = NOMBRE_DPC.match(nombre)
+        if not m:
+            omitidos.append(nombre); continue
+        num, anio, dd, mm, aa, materia = m.groups()
+        num = "" if num.lower() == "s-n" else str(int(num))
+        clave = f"RES-{num or 's/n'}-{anio}"
+        if clave in base and base[clave]["origen"] != "drive":
+            continue  # ya publicada en LEX: prevalece la ficha oficial
+        fecha = f"{aa}-{mm}-{dd}" if aa else ""
+        if clave not in base: nuevos += 1
+        vistos.add(clave)
+        base[clave] = {
+            "clave": clave, "tipo": "RES", "numero": num, "fecha": fecha, "anio": anio,
+            "resumen": materia.strip(), "enlace_pdf": enlace, "enlace_ficha": "", "origen": "drive",
+            "estado_pdf": "Archivo DPC (Drive)", "registrado": (base.get(clave) or {}).get("registrado") or dt.date.today().isoformat(),
+            "vigente": "", "capitulo": "", "materias": ""}
+    for k in previos - vistos:
+        del base[k]  # ya no está en la carpeta
+    print(f"Drive: {len(archivos)} PDF leídos, {len(vistos)} incorporados ({nuevos} nuevos), {len(omitidos)} con nombre no estándar")
+    for o in omitidos[:20]: print("  nombre no estándar:", o)
+    return len(vistos)
 
 
 def normalizar_pdf(pdf):
@@ -325,7 +386,7 @@ def exportar_excel(base, anio=None, ruta=XLSX_PATH):
         ws.append([r["tipo"], int(r["numero"]) if r["numero"].isdigit() else r["numero"],
                    fecha, int(r["anio"]) if r["anio"].isdigit() else r["anio"], r["resumen"],
                    "Abrir PDF" if r["enlace_pdf"] else "", "Ver ficha" if r["enlace_ficha"] else "",
-                   "Índice LEX" if r["origen"] == "indice" else "Barrido de números",
+                   {"indice": "Índice LEX", "drive": "Archivo DPC (Drive)"}.get(r["origen"], "Barrido de números"),
                    r["estado_pdf"], r["registrado"], r.get("vigente", ""), r.get("capitulo", ""),
                    "; ".join(categorizar(r["resumen"]))])
         fila = ws.max_row
@@ -367,7 +428,8 @@ def exportar_excel(base, anio=None, ruta=XLSX_PATH):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--modo", choices=["indice", "barrido", "capitulos", "excel"], default="indice")
+    p.add_argument("--modo", choices=["indice", "barrido", "capitulos", "drive", "excel"], default="indice")
+    p.add_argument("--drive", default="", help="ID de carpeta(s) pública(s) de Drive del Archivo DPC (o variable DRIVE_FOLDER_ID)")
     p.add_argument("--tipo", default="", help="Filtro de tipo en modo índice: RES, DEC, CIR, LEY, DFL (vacío = todos)")
     p.add_argument("--anio", type=int, help="Año (filtro en modo índice; obligatorio en barrido)")
     p.add_argument("--desde", type=int, default=1)
@@ -384,6 +446,8 @@ def main():
         if not a.anio:
             p.error("--anio es obligatorio en modo barrido")
         print(f"PDF no indexados encontrados: {modo_barrido(base, a)}")
+    elif a.modo == "drive":
+        print(f"Archivo DPC: {modo_drive(base, a)}")
     elif a.modo == "capitulos":
         print(f"Documentos con capítulo: {modo_capitulos(base, a)}")
     guardar(base)
