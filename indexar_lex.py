@@ -38,7 +38,7 @@ UA = "LEX-USACH-indexador/1.0 (Departamento de Promocion del Cumplimiento USACH)
 CSV_PATH = os.path.join("datos", "lex.csv")
 XLSX_PATH = os.path.join("salida", "LEX_USACH.xlsx")
 CAMPOS = ["clave", "tipo", "numero", "fecha", "anio", "resumen", "enlace_pdf",
-          "enlace_ficha", "origen", "estado_pdf", "registrado", "vigente", "capitulo", "materias", "copia_dpc"]
+          "enlace_ficha", "origen", "estado_pdf", "registrado", "vigente", "capitulo", "materias", "copia_dpc", "link_caido"]
 PORTAL_PATH = os.path.join("docs", "data.json")
 CAPITULOS = {"EDUSUP": "Educación superior", "GOBCEN": "Gobierno central", "REGPER": "Régimen de personal",
              "REGPAT": "Régimen patrimonial", "ORGACA": "Organización académica", "ESTUSA": "Estatuto USACH",
@@ -186,7 +186,8 @@ def exportar_portal(base):
                       [idx[c] for c in categorizar(r["resumen"])],
                       re.sub(r"\s*-\s*", "; ", r.get("materias", "")).strip("; "),
                       1 if r["origen"] == "drive" else 0,
-                      r.get("copia_dpc", "") if r["origen"] != "drive" else ""])
+                      r.get("copia_dpc", "") if r["origen"] != "drive" else "",
+                      1 if r.get("link_caido") else 0])
     filas.sort(key=lambda x: (x[2] or "0000", x[1] if isinstance(x[1], int) else 0), reverse=True)
     os.makedirs("docs", exist_ok=True)
     meta = {"actualizado": dt.datetime.now().strftime("%d-%m-%Y"), "categorias": nombres, "capitulos": caps}
@@ -260,6 +261,39 @@ def modo_drive(base, args):
           f"{len(copias)} ya en LEX con copia DPC agregada, {len(omitidos)} con nombre no estándar")
     for o in omitidos[:20]: print("  nombre no estándar:", o)
     return len(vistos) + len(copias)
+
+
+def modo_verificar(base, args):
+    """Revisa si cada enlace PDF del servidor LEX responde. Marca link_caido con la fecha de detección (vacío si responde)."""
+    from concurrent.futures import ThreadPoolExecutor
+    objetivos = [r for r in base.values() if r["enlace_pdf"].startswith("https://documentos.contraloria.usach.cl/files/")]
+    def probar(r):
+        for intento in range(2):
+            try:
+                x = S.head(r["enlace_pdf"], timeout=30, allow_redirects=True)
+                if x.status_code == 405:
+                    x = S.get(r["enlace_pdf"], timeout=30, stream=True, headers={"Range": "bytes=0-0"}); x.close()
+                return r, x.status_code
+            except requests.RequestException:
+                time.sleep(3)
+        return r, None
+    caidos = ok = sin_resp = 0
+    hoy = dt.date.today().isoformat()
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for r, cod in ex.map(probar, objetivos):
+            if cod is None:
+                sin_resp += 1
+            elif cod in (404, 410):
+                r["link_caido"] = r.get("link_caido") or hoy; caidos += 1
+            elif cod < 400:
+                r["link_caido"] = ""; ok += 1
+            else:
+                sin_resp += 1
+    for r in base.values():
+        if not r["enlace_pdf"].startswith("https://documentos.contraloria.usach.cl/files/"):
+            r["link_caido"] = ""
+    print(f"Enlaces revisados: {len(objetivos)} · responden: {ok} · caídos: {caidos} · sin respuesta (se mantiene lo anterior): {sin_resp}")
+    return caidos
 
 
 def normalizar_pdf(pdf):
@@ -434,7 +468,7 @@ def exportar_excel(base, anio=None, ruta=XLSX_PATH):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--modo", choices=["indice", "barrido", "capitulos", "drive", "excel"], default="indice")
+    p.add_argument("--modo", choices=["indice", "barrido", "capitulos", "drive", "verificar", "excel"], default="indice")
     p.add_argument("--drive", default="", help="ID de carpeta(s) pública(s) de Drive del Archivo DPC (o variable DRIVE_FOLDER_ID)")
     p.add_argument("--tipo", default="", help="Filtro de tipo en modo índice: RES, DEC, CIR, LEY, DFL (vacío = todos)")
     p.add_argument("--anio", type=int, help="Año (filtro en modo índice; obligatorio en barrido)")
@@ -454,6 +488,8 @@ def main():
         print(f"PDF no indexados encontrados: {modo_barrido(base, a)}")
     elif a.modo == "drive":
         print(f"Archivo DPC: {modo_drive(base, a)}")
+    elif a.modo == "verificar":
+        print(f"Enlaces caídos: {modo_verificar(base, a)}")
     elif a.modo == "capitulos":
         print(f"Documentos con capítulo: {modo_capitulos(base, a)}")
     guardar(base)
