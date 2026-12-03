@@ -38,7 +38,7 @@ UA = "LEX-USACH-indexador/1.0 (Departamento de Promocion del Cumplimiento USACH)
 CSV_PATH = os.path.join("datos", "lex.csv")
 XLSX_PATH = os.path.join("salida", "LEX_USACH.xlsx")
 CAMPOS = ["clave", "tipo", "numero", "fecha", "anio", "resumen", "enlace_pdf",
-          "enlace_ficha", "origen", "estado_pdf", "registrado", "vigente", "capitulo", "materias"]
+          "enlace_ficha", "origen", "estado_pdf", "registrado", "vigente", "capitulo", "materias", "copia_dpc"]
 PORTAL_PATH = os.path.join("docs", "data.json")
 CAPITULOS = {"EDUSUP": "Educación superior", "GOBCEN": "Gobierno central", "REGPER": "Régimen de personal",
              "REGPAT": "Régimen patrimonial", "ORGACA": "Organización académica", "ESTUSA": "Estatuto USACH",
@@ -185,7 +185,8 @@ def exportar_portal(base):
                       [cidx[c] for c in r.get("capitulo", "").split("; ") if c in cidx],
                       [idx[c] for c in categorizar(r["resumen"])],
                       re.sub(r"\s*-\s*", "; ", r.get("materias", "")).strip("; "),
-                      1 if r["origen"] == "drive" else 0])
+                      1 if r["origen"] == "drive" else 0,
+                      r.get("copia_dpc", "") if r["origen"] != "drive" else ""])
     filas.sort(key=lambda x: (x[2] or "0000", x[1] if isinstance(x[1], int) else 0), reverse=True)
     os.makedirs("docs", exist_ok=True)
     meta = {"actualizado": dt.datetime.now().strftime("%d-%m-%Y"), "categorias": nombres, "capitulos": caps}
@@ -231,7 +232,8 @@ def modo_drive(base, args):
     for fid in ids:
         archivos += leer_carpeta_drive(fid, args.pausa)
     previos = {k for k, r in base.items() if r["origen"] == "drive"}
-    vistos, nuevos, omitidos = set(), 0, []
+    copias_previas = {k for k, r in base.items() if r.get("copia_dpc")}
+    vistos, copias, nuevos, omitidos = set(), set(), 0, []
     for nombre, enlace, ruta in archivos:
         m = NOMBRE_DPC.match(nombre)
         if not m:
@@ -240,7 +242,8 @@ def modo_drive(base, args):
         num = "" if num.lower() == "s-n" else str(int(num))
         clave = f"RES-{num or 's/n'}-{anio}"
         if clave in base and base[clave]["origen"] != "drive":
-            continue  # ya publicada en LEX: prevalece la ficha oficial
+            base[clave]["copia_dpc"] = enlace  # ya publicada en LEX: se conserva la ficha oficial y se agrega la copia DPC
+            copias.add(clave); continue
         fecha = f"{aa}-{mm}-{dd}" if aa else ""
         if clave not in base: nuevos += 1
         vistos.add(clave)
@@ -248,12 +251,15 @@ def modo_drive(base, args):
             "clave": clave, "tipo": "RES", "numero": num, "fecha": fecha, "anio": anio,
             "resumen": materia.strip(), "enlace_pdf": enlace, "enlace_ficha": "", "origen": "drive",
             "estado_pdf": "Archivo DPC (Drive)", "registrado": (base.get(clave) or {}).get("registrado") or dt.date.today().isoformat(),
-            "vigente": "", "capitulo": "", "materias": ""}
+            "vigente": "", "capitulo": "", "materias": "", "copia_dpc": enlace}
     for k in previos - vistos:
         del base[k]  # ya no está en la carpeta
-    print(f"Drive: {len(archivos)} PDF leídos, {len(vistos)} incorporados ({nuevos} nuevos), {len(omitidos)} con nombre no estándar")
+    for k in copias_previas - copias - vistos:
+        if k in base: base[k]["copia_dpc"] = ""
+    print(f"Drive: {len(archivos)} PDF leídos, {len(vistos)} incorporados ({nuevos} nuevos), "
+          f"{len(copias)} ya en LEX con copia DPC agregada, {len(omitidos)} con nombre no estándar")
     for o in omitidos[:20]: print("  nombre no estándar:", o)
-    return len(vistos)
+    return len(vistos) + len(copias)
 
 
 def normalizar_pdf(pdf):
