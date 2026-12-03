@@ -5,67 +5,65 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Portal LEX USACH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: an institutional reference tool, calm and exact
-   IDEA the bound index of an official gazette: every act by year, number and date, ready to cite
-   PICTURE a full-width strip of the archive by year, each bar a year you can open
-   COLOUR white ground, ink, deep teal field, one orange accent for what you picked
-   TYPE Source Serif 4 for titles and numbers, Public Sans for text
-   LAYOUT teal band with title and search; the year strip under it; filters then results in one column */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1415);--ink:light-dark(#14181a,#e8ecec);--mut:light-dark(#4f5a5d,#a7b3b5);--line:light-dark(#dfe5e6,#273133);--soft:light-dark(#f2f6f6,#172022);--teal:light-dark(#0b5c63,#0e3d42);--teal2:light-dark(#0f7a83,#5cc4cc);--acc:light-dark(#d8650a,#ff9a3d);--acc-ink:light-dark(#ffffff,#1a0e02);--bar:light-dark(#9fc8cc,#2f5b60)}
+/* Normativa gráfica USACH (Manual de Normas Gráficas): colores institucionales Pantone 432 C (#394049) y 716 C (#E77500),
+   complementarios 279 C (#498BCA) y 3272 C (#00A499); títulos en Bebas Neue (alternativa web de Bebas Neue Pro),
+   texto en Nunito Sans; contraste WCAG AA. Sin sombras ni degradados. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191d);--ink:light-dark(#1d2126,#eceef0);--mut:light-dark(#555c64,#aab1b8);--line:light-dark(#dde0e4,#2c3238);--soft:light-dark(#f3f4f6,#1e2328);--teal:#394049;--teal2:light-dark(#394049,#8fbbe3);--acc:#E77500;--acc-ink:#1d1206;--blue:#498BCA;--verde:#00A499;--bar:light-dark(#b9bec5,#4a525c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
-a{color:var(--teal2)}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:light-dark(#2f6da8,#8fbbe3)}
 .wrap{max-width:1240px;margin:0 auto}
 .band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
-.top{background:var(--teal);color:#fff}
+.top{background:var(--teal);color:#fff;border-top:6px solid var(--acc)}
+.inst{font:800 13px/1.2 "Nunito Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f4b36b;margin:0 0 6px}
 .toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 24px;flex-wrap:wrap}
 .syncbox{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.sync{display:inline-flex;align-items:center;gap:12px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;padding:10px 22px 10px 12px;font:700 17px/1.1 "Public Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s}
-.sync:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.sync{display:inline-flex;align-items:center;gap:12px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;padding:10px 22px 10px 12px;font:800 17px/1.1 "Nunito Sans",system-ui,sans-serif;cursor:pointer;transition:transform .15s,background .15s}
+.sync:hover{transform:translateY(-1px);background:#f08a1f}
 .sync:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.sync i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22)}
+.sync i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#394049;color:#fff}
 .sync svg{width:24px;height:24px}
 .sync small{display:block;font-weight:500;font-size:12px;opacity:.9;margin-top:2px}
 .sync span{text-align:left}
 .sync.run{cursor:progress;opacity:.95}.sync.run svg{animation:giro 1s linear infinite}
 @keyframes giro{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.sync.run svg{animation:none}}
-#syncmsg{font-size:13px;color:#e3f1f1;max-width:300px;text-align:right;min-height:1.2em}
+#syncmsg{font-size:13px;color:#e3e6e9;max-width:300px;text-align:right;min-height:1.2em}
 @media (max-width:700px){.syncbox{align-items:flex-start}#syncmsg{text-align:left}}
-.top h1{font:600 clamp(32px,4.6vw,50px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
-.top p{margin:0 0 22px;max-width:64ch;color:#d5ecee}
+.top h1{font:400 clamp(40px,5.6vw,64px)/1  "Bebas Neue","Arial Narrow",sans-serif;letter-spacing:.02em;margin:0 0 10px;text-wrap:balance}
+.top p{margin:0 0 22px;max-width:64ch;color:#e3e6e9}
 .top a{color:#fff}
 .sbox{display:flex;gap:10px;flex-wrap:wrap}
-.sbox input{flex:1 1 320px;font:17px "Public Sans",sans-serif;padding:14px 16px;border-radius:10px;border:2px solid transparent;background:#fff;color:#14181a;min-height:54px}
+.sbox input{flex:1 1 320px;font:17px "Nunito Sans",sans-serif;padding:14px 16px;border-radius:10px;border:2px solid transparent;background:#fff;color:#14181a;min-height:54px}
 .sbox input:focus{outline:3px solid var(--acc);outline-offset:2px}
-.hint{font-size:14px;color:#cfe6e8;margin-top:10px}
+.hint{font-size:14px;color:#d3d7db;margin-top:10px}
 .strip{background:var(--soft);border-bottom:1px solid var(--line)}
 .striphead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.striphead h2{font:600 22px/1.2 "Source Serif 4",Georgia,serif;margin:0}
+.striphead h2{font:400 26px/1.2 "Bebas Neue","Arial Narrow",sans-serif;margin:0}
 .striphead span{color:var(--mut);font-size:14px}
 .years{display:flex;align-items:flex-end;gap:2px;height:150px;overflow-x:auto;padding-bottom:4px}
-.yr{flex:1 0 14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;background:none;border:0;padding:0;cursor:pointer;color:var(--mut);font:12px "Public Sans",sans-serif}
+.yr{flex:1 0 14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;background:none;border:0;padding:0;cursor:pointer;color:var(--mut);font:12px "Nunito Sans",sans-serif}
 .yr i{display:block;width:100%;background:var(--bar);border-radius:3px 3px 0 0;min-height:2px}
-.yr:hover i{background:var(--teal2)}
+.yr:hover i{background:var(--blue)}
 .yr[aria-pressed=true] i{background:var(--acc)}
 .yr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .yr b{font-weight:500;writing-mode:vertical-rl;transform:rotate(180deg);margin-top:4px;height:30px}
 .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
 .filters label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
-select,.btn{font:16px "Public Sans",sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+select,.btn{font:16px "Nunito Sans",sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
 select:focus-visible,.btn:focus-visible,.act:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn{cursor:pointer;font-weight:600}
-.btn:hover{border-color:var(--teal2)}
+.btn:hover{border-color:var(--acc)}
 .count{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px}
-.count h2{font:600 26px/1.2 "Source Serif 4",Georgia,serif;margin:0}
+.count h2{font:400 30px/1.2 "Bebas Neue","Arial Narrow",sans-serif;margin:0}
 .count span{color:var(--mut);font-size:14px}
 .list{list-style:none;margin:0;padding:0}
 .it{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:6px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
-.num{font:600 26px/1.1 "Source Serif 4",Georgia,serif;white-space:nowrap}
+.num{font:400 30px/1.1 "Bebas Neue","Arial Narrow",sans-serif;white-space:nowrap}
 .meta{font-size:14px;color:var(--mut);white-space:nowrap}
 .chip.caido{background:light-dark(#fdecec,#3a1414);color:light-dark(#a12b2b,#ff9b9b);border-color:light-dark(#f0b9b9,#6b2a2a);margin-left:4px}
 .act.caido{opacity:.75;text-decoration:line-through}
@@ -75,7 +73,7 @@ select:focus-visible,.btn:focus-visible,.act:focus-visible{outline:3px solid var
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .act{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--bg);cursor:pointer;white-space:nowrap}
 .act.pdf{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.act:hover{border-color:var(--teal2)}
+.act:hover{border-color:var(--acc)}
 mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 .more{display:flex;justify-content:center;padding:24px 0}
 .empty{padding:40px 0;color:var(--mut)}
@@ -85,14 +83,14 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 .toast.on{opacity:1}
 .load{padding:40px 0;color:var(--mut)}
 .temas{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:22px;background:var(--bg)}
-.temas summary{cursor:pointer;font:600 20px/1.3 "Source Serif 4",Georgia,serif;min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.temas summary small{font:500 14px "Public Sans",sans-serif;color:var(--mut)}
+.temas summary{cursor:pointer;font:400 24px/1.3 "Bebas Neue","Arial Narrow",sans-serif;min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.temas summary small{font:500 14px "Nunito Sans",sans-serif;color:var(--mut)}
 .leyenda{font-size:14px;color:var(--mut);margin:6px 0 12px;max-width:80ch}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip2{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 15px "Public Sans",sans-serif;cursor:pointer;text-align:left}
+.chip2{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 15px "Nunito Sans",sans-serif;cursor:pointer;text-align:left}
 .chip2 .k{font-size:13px;color:var(--mut)}
 .chip2 .s{font-weight:700;width:1.1em;text-align:center}
-.chip2[data-s=inc]{background:var(--teal2);border-color:var(--teal2);color:light-dark(#fff,#08262a)}
+.chip2[data-s=inc]{background:light-dark(#394049,#8fbbe3);border-color:light-dark(#394049,#8fbbe3);color:light-dark(#fff,#16191d)}
 .chip2[data-s=inc] .k{color:inherit}
 .chip2[data-s=exc]{background:light-dark(#fde8e6,#3d1714);border-color:light-dark(#c8382b,#ff8a7a);color:light-dark(#8a1f16,#ffb4a8);text-decoration:line-through}
 .chip2[data-s=exc] .k{color:inherit}
@@ -100,7 +98,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .tog{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--ink);min-height:44px}
 .filters label.tog{flex-direction:row;align-items:center;color:var(--ink);font-size:15px}
-.tog input{width:20px;height:20px;accent-color:var(--teal2)}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
 .chip2 .s:empty{display:none}
 .tags{font-size:13px;color:var(--mut);margin-top:6px}
 .novig{display:inline-block;font-size:13px;font-weight:700;color:light-dark(#8a1f16,#ffb4a8);margin-left:6px}
@@ -110,7 +108,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 </head>
 <body>
 <header class="top band"><div class="wrap">
-<div class="toprow"><h1>Normativa interna USACH</h1>
+<div class="toprow"><div><p class="inst">Universidad de Santiago de Chile</p><h1>Normativa interna USACH</h1></div>
 <div class="syncbox"><button class="sync" id="sync" type="button" title="Lee la carpeta Drive del DPC e incorpora al portal los documentos nuevos"><i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></i><span>Actualizar<small>Leer archivos del Drive</small></span></button>
 <div id="syncmsg" role="status" aria-live="polite"></div></div></div>
 <p>Índice del repositorio LEX de Contraloría Universitaria: resoluciones, decretos y circulares con su número, fecha, materia y enlace al documento. Fuente: <a href="https://documentos.contraloria.usach.cl/publics/normativa_interna.php">buscador oficial LEX</a>.</p>
@@ -157,7 +155,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 <p>Datos tomados del buscador público LEX de Contraloría Universitaria USACH. Este portal solo reúne metadatos y enlaces; ante cualquier diferencia prevalece el documento oficial.</p>
 <p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Fuente complementaria» provienen del archivo documental del Departamento de Promoción del Cumplimiento, alojado en Google Drive; si además figuran en LEX, el botón «Fuente complementaria» abre esa copia. La fuente complementaria se revisa automáticamente cada hora; el botón «Actualizar» fuerza la lectura inmediata del Drive y el portal incorpora lo nuevo sin recargar la página. Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central. La etiqueta «Link caído en portal» marca los PDF que el servidor de LEX responde como «Not Found»; se revisan todos los días y la etiqueta desaparece sola cuando el enlace vuelve a funcionar.</p>
 <p>«Vigente», «Capítulo» y «Materia oficial» provienen de la ficha y del buscador oficial (algunas fichas no informan vigencia, lo que no significa que estén derogadas); los temas son una clasificación orientativa por palabras clave. El índice LEX se actualiza automáticamente cada día.</p>
-<p>Herramienta del Departamento de Promoción del Cumplimiento.</p>
+<p>Universidad de Santiago de Chile · Departamento de Promoción del Cumplimiento.</p>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
 
