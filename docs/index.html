@@ -22,6 +22,20 @@ a{color:var(--teal2)}
 .wrap{max-width:1240px;margin:0 auto}
 .band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
 .top{background:var(--teal);color:#fff}
+.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 24px;flex-wrap:wrap}
+.syncbox{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.sync{display:inline-flex;align-items:center;gap:12px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;padding:10px 22px 10px 12px;font:700 17px/1.1 "Public Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s}
+.sync:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.sync:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.sync i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22)}
+.sync svg{width:24px;height:24px}
+.sync small{display:block;font-weight:500;font-size:12px;opacity:.9;margin-top:2px}
+.sync span{text-align:left}
+.sync.run{cursor:progress;opacity:.95}.sync.run svg{animation:giro 1s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sync.run svg{animation:none}}
+#syncmsg{font-size:13px;color:#e3f1f1;max-width:300px;text-align:right;min-height:1.2em}
+@media (max-width:700px){.syncbox{align-items:flex-start}#syncmsg{text-align:left}}
 .top h1{font:600 clamp(32px,4.6vw,50px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
 .top p{margin:0 0 22px;max-width:64ch;color:#d5ecee}
 .top a{color:#fff}
@@ -96,7 +110,9 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 </head>
 <body>
 <header class="top band"><div class="wrap">
-<h1>Normativa interna USACH</h1>
+<div class="toprow"><h1>Normativa interna USACH</h1>
+<div class="syncbox"><button class="sync" id="sync" type="button" title="Lee la carpeta Drive del DPC e incorpora al portal los documentos nuevos"><i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></i><span>Actualizar<small>Leer archivos del Drive</small></span></button>
+<div id="syncmsg" role="status" aria-live="polite"></div></div></div>
 <p>Índice del repositorio LEX de Contraloría Universitaria: resoluciones, decretos y circulares con su número, fecha, materia y enlace al documento. Fuente: <a href="https://documentos.contraloria.usach.cl/publics/normativa_interna.php">buscador oficial LEX</a>.</p>
 <form class="sbox" id="f" role="search">
 <label for="q" style="position:absolute;left:-9999px">Buscar en la normativa</label>
@@ -121,7 +137,6 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 <label class="tog" for="fk"><input type="checkbox" id="fk"> Solo links caídos</label>
 <button class="btn" id="reset" type="button">Limpiar filtros</button>
 <button class="btn" id="copycsv" type="button">Copiar resultados (CSV)</button>
-<a class="btn" id="sync" href="https://github.com/paulgoodman0499/lex-usach/actions/workflows/fuente-complementaria.yml" target="_blank" rel="noopener" title="Abre GitHub: presiona «Run workflow». En unos 2 minutos el portal muestra lo nuevo de la carpeta Drive." style="text-decoration:none;display:inline-flex;align-items:center">Actualizar fuente complementaria</a>
 </div>
 <details class="temas" id="temas" open>
 <summary>Filtrar por temas <small id="tsum">Ningún tema marcado</small></summary>
@@ -140,7 +155,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 
 <footer class="foot band"><div class="wrap">
 <p>Datos tomados del buscador público LEX de Contraloría Universitaria USACH. Este portal solo reúne metadatos y enlaces; ante cualquier diferencia prevalece el documento oficial.</p>
-<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Fuente complementaria» provienen del archivo documental del Departamento de Promoción del Cumplimiento, alojado en Google Drive; si además figuran en LEX, el botón «Fuente complementaria» abre esa copia. La fuente complementaria se revisa automáticamente cada hora; «Actualizar fuente complementaria» fuerza la lectura inmediata (requiere sesión en GitHub con permiso sobre el repositorio). Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central. La etiqueta «Link caído en portal» marca los PDF que el servidor de LEX responde como «Not Found»; se revisan todos los días y la etiqueta desaparece sola cuando el enlace vuelve a funcionar.</p>
+<p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Fuente complementaria» provienen del archivo documental del Departamento de Promoción del Cumplimiento, alojado en Google Drive; si además figuran en LEX, el botón «Fuente complementaria» abre esa copia. La fuente complementaria se revisa automáticamente cada hora; el botón «Actualizar» fuerza la lectura inmediata del Drive y el portal incorpora lo nuevo sin recargar la página. Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central. La etiqueta «Link caído en portal» marca los PDF que el servidor de LEX responde como «Not Found»; se revisan todos los días y la etiqueta desaparece sola cuando el enlace vuelve a funcionar.</p>
 <p>«Vigente», «Capítulo» y «Materia oficial» provienen de la ficha y del buscador oficial (algunas fichas no informan vigencia, lo que no significa que estén derogadas); los temas son una clasificación orientativa por palabras clave. El índice LEX se actualiza automáticamente cada día.</p>
 <p>Herramienta del Departamento de Promoción del Cumplimiento.</p>
 </div></footer>
@@ -259,9 +274,9 @@ $("copycsv").addEventListener("click",()=>{
   copy(lines.join("\n"),cur.length.toLocaleString("es-CL")+" filas copiadas; pégalas en Excel o Sheets");
 });
 
-async function load(){
+async function load(url){
   try{
-    const res=await fetch("data.json",{cache:"no-cache"});
+    const res=await fetch(url||"data.json",{cache:"no-cache"});
     const reader=res.body.getReader();let got=0,chunks=[];
     for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;$("cnt").textContent="Cargando índice… "+Math.round(got/1024)+" KB"}
     const txt=new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
@@ -275,6 +290,50 @@ async function load(){
   }catch(e){$("cnt").textContent="No se pudo cargar el índice. Recarga la página.";}
 }
 load();
+
+/* ---- Botón Actualizar: fuerza la lectura de la carpeta Drive ---- */
+const SYNC_URL=""; // servicio de un clic (Apps Script del DPC). Vacío = abre GitHub para iniciar la lectura.
+const REPO="paulgoodman0499/lex-usach", API="https://api.github.com/repos/"+REPO;
+const WF_URL="https://github.com/"+REPO+"/actions/workflows/fuente-complementaria.yml";
+const sb=$("sync"), sm=$("syncmsg");
+const nDPC=()=>D.filter(d=>d.o||d.c).length;
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+function estado(run,msg){sb.classList.toggle("run",run);sb.disabled=run;sm.textContent=msg||"";}
+async function gh(path){const r=await fetch(API+path,{cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json();}
+async function vigilar(t0,sha0,antes){
+  for(let i=0;i<40;i++){
+    await espera(i?12000:6000);
+    let run=null;
+    try{const j=await gh("/actions/workflows/fuente-complementaria.yml/runs?per_page=3");run=(j.workflow_runs||[]).find(x=>new Date(x.created_at).getTime()>=t0-60000)||null}catch(e){}
+    if(run&&run.status!=="completed"){estado(true,"Procesando archivos del Drive…");continue}
+    let sha=sha0;try{sha=(await gh("/commits?path=docs/data.json&per_page=1"))[0].sha}catch(e){}
+    if(sha!==sha0){
+      estado(true,"Incorporando al portal…");
+      await load("https://raw.githubusercontent.com/"+REPO+"/"+sha+"/docs/data.json");
+      const dif=nDPC()-antes;
+      estado(false,dif>0?"Listo: "+dif.toLocaleString("es-CL")+" documento"+(dif===1?"":"s")+" nuevo"+(dif===1?"":"s")+" del Drive.":dif<0?"Listo: se retiraron "+(-dif)+" documentos que ya no están en el Drive.":"Listo: registros del Drive actualizados.");
+      return;
+    }
+    if(run&&run.status==="completed"){
+      estado(false,run.conclusion==="success"?"Listo: no había archivos nuevos en el Drive.":"La lectura terminó con un error. Intenta de nuevo en unos minutos.");
+      return;
+    }
+  }
+  estado(false,"La lectura está tardando más de lo habitual. Vuelve a revisar en unos minutos.");
+}
+sb.addEventListener("click",async()=>{
+  const t0=Date.now(), antes=nDPC();
+  let sha0="";try{sha0=(await gh("/commits?path=docs/data.json&per_page=1"))[0].sha}catch(e){}
+  if(SYNC_URL){
+    estado(true,"Leyendo el Drive…");
+    try{const r=await fetch(SYNC_URL,{cache:"no-store"});const j=await r.json();if(!j.ok&&j.estado!=="en_curso")throw new Error(j.estado)}
+    catch(e){estado(false,"No se pudo iniciar la lectura. Intenta de nuevo.");return}
+  }else{
+    window.open(WF_URL,"_blank","noopener");
+    estado(true,"En GitHub presiona «Run workflow». Este portal se actualizará solo al terminar.");
+  }
+  vigilar(t0,sha0,antes);
+});
 }
 </script>
 </body>
