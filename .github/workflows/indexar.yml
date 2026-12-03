@@ -48,6 +48,11 @@ jobs:
       - name: Capítulos oficiales LEX y portal
         run: python indexar_lex.py --modo capitulos --pausa 0.5
 
+      - name: Archivo DPC (Google Drive) y portal
+        env:
+          DRIVE_FOLDER_ID: 1jWxeTJILvQk-MXrNn3IlDC8SEcmqrcRk
+        run: python indexar_lex.py --modo drive --pausa 0.5
+
       - name: Barrido de PDF del año indicado (opcional)
         if: ${{ inputs.barrido == 'si' }}
         run: |
