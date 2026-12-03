@@ -48,6 +48,9 @@ jobs:
       - name: Capítulos oficiales LEX y portal
         run: python indexar_lex.py --modo capitulos --pausa 0.5
 
+      - name: Verificar enlaces PDF (marca links caídos)
+        run: python indexar_lex.py --modo verificar
+
       - name: Archivo DPC (Google Drive) y portal
         env:
           DRIVE_FOLDER_ID: 1jWxeTJILvQk-MXrNn3IlDC8SEcmqrcRk
