@@ -138,7 +138,7 @@ mark{background:light-dark(#ffe2c4,#5a3410);color:inherit;border-radius:2px}
 <footer class="foot band"><div class="wrap">
 <p>Datos tomados del buscador público LEX de Contraloría Universitaria USACH. Este portal solo reúne metadatos y enlaces; ante cualquier diferencia prevalece el documento oficial.</p>
 <p>«Abrir PDF» lleva al archivo enlazado en la ficha oficial; «Ver ficha» abre ese registro. Los documentos marcados «Fuente complementaria» provienen del archivo documental del Departamento de Promoción del Cumplimiento, alojado en Google Drive; si además figuran en LEX, el botón «Fuente complementaria» abre esa copia. La fuente complementaria se revisa automáticamente cada hora; «Actualizar fuente complementaria» fuerza la lectura inmediata (requiere sesión en GitHub con permiso sobre el repositorio). Algunos documentos antiguos no tienen PDF publicado y la ficha indica pedir copia a Archivo Central.</p>
-<p>«Vigente», «Capítulo» y «Materia oficial» provienen de la ficha y del buscador oficial (algunas fichas no informan vigencia, lo que no significa que estén derogadas); los temas son una clasificación orientativa por palabras clave. El índice se actualiza automáticamente cada semana.</p>
+<p>«Vigente», «Capítulo» y «Materia oficial» provienen de la ficha y del buscador oficial (algunas fichas no informan vigencia, lo que no significa que estén derogadas); los temas son una clasificación orientativa por palabras clave. El índice LEX se actualiza automáticamente cada día.</p>
 <p>Herramienta del Departamento de Promoción del Cumplimiento.</p>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
@@ -256,7 +256,7 @@ $("copycsv").addEventListener("click",()=>{
 
 async function load(){
   try{
-    const res=await fetch("data.json");
+    const res=await fetch("data.json",{cache:"no-cache"});
     const reader=res.body.getReader();let got=0,chunks=[];
     for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;$("cnt").textContent="Cargando índice… "+Math.round(got/1024)+" KB"}
     const txt=new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
