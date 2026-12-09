@@ -1,3 +1,9 @@
+> **Versión dada de baja (09-12-2026).** Este portal fue reemplazado por la versión con contraseña:
+> https://paulgoodman0499.github.io/lex-usach-clave/ (repo `lex-usach-clave`).
+> El portal original quedó guardado en `archivo/portal_original.html` y las actualizaciones automáticas
+> están desactivadas (Actions → workflows en estado *disabled*). Para reactivarlo: devolver ese archivo a
+> `docs/index.html`, ejecutar `python indexar_lex.py --modo excel` y volver a habilitar los workflows.
+
 # Índice LEX – Normativa interna USACH
 
 Herramienta que recorre el **buscador público de normativa interna** de Contraloría Universitaria USACH
